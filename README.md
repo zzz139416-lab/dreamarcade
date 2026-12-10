@@ -13,6 +13,12 @@ which is hardened and run inside a sandboxed iframe.
 - **Sandboxed by default.** Generated code runs in an `<iframe sandbox>` with a strict CSP: no network, no storage, nothing to escape into.
 - **Bring it home.** Download the generated game as a single `.html` file and share it.
 
+**Live:** https://zzz139416-lab.github.io/dreamarcade/
+
+The Pollinations connect button is vendored in `vendor/polli-connect.js` (built from
+`@pollinations/ui@0.1.0-alpha.20`, MIT, from the [pollinations/pollinations](https://github.com/pollinations/pollinations)
+monorepo) so the app keeps working where a CDN is slow or blocked.
+
 ## Run it locally
 
 ```bash
