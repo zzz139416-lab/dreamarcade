@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>DreamArcade — describe it, play it</title>
+<meta name="description" content="Describe the game you dream of in one sentence. DreamArcade writes it, and you play it right away — playable HTML5 games generated with Pollinations models and paid from your own Pollinations balance." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>" />
+<style>
+  :root {
+    --bg: #0a0b12;
+    --panel: rgba(20, 22, 38, 0.72);
+    --line: rgba(140, 150, 255, 0.18);
+    --text: #e9ebff;
+    --dim: #9aa0c8;
+    --hot: #ff5fa2;
+    --cool: #5ce1ff;
+    --ok: #57f0a5;
+    --warn: #ffcc66;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background:
+      radial-gradient(1200px 600px at 12% -10%, rgba(92, 225, 255, 0.16), transparent 60%),
+      radial-gradient(900px 500px at 88% 0%, rgba(255, 95, 162, 0.18), transparent 60%),
+      linear-gradient(180deg, #0a0b12 0%, #0b0d18 60%, #080911 100%);
+    color: var(--text);
+    font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+    padding: max(14px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom));
+    min-height: 100dvh;
+  }
+  a { color: var(--cool); text-decoration: none; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; max-width: 1080px; margin: 0 auto 18px;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; letter-spacing: .2px; }
+  .brand .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--hot); box-shadow: 0 0 14px var(--hot); }
+  .who { font-size: 12px; color: var(--dim); }
+  main { max-width: 1080px; margin: 0 auto; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    backdrop-filter: blur(12px); padding: 18px;
+  }
+  h1 { font-size: clamp(24px, 5.2vw, 40px); line-height: 1.15; margin: 4px 0 6px; letter-spacing: -0.02em; }
+  h1 em { font-style: normal; color: var(--hot); }
+  .sub { color: var(--dim); margin: 0 0 16px; max-width: 60ch; }
+  textarea {
+    width: 100%; min-height: 96px; resize: vertical;
+    background: rgba(8, 9, 18, 0.75); color: var(--text);
+    border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px;
+    font: inherit; outline: none;
+  }
+  textarea:focus { border-color: rgba(92, 225, 255, 0.5); box-shadow: 0 0 0 3px rgba(92, 225, 255, 0.12); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+  .chip {
+    font: inherit; font-size: 13px; color: var(--dim); cursor: pointer;
+    background: rgba(140, 150, 255, 0.07); border: 1px solid var(--line);
+    padding: 7px 11px; border-radius: 999px;
+  }
+  .chip:hover { color: var(--text); border-color: rgba(92, 225, 255, 0.4); }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  label.pick { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--dim); }
+  select {
+    font: inherit; font-size: 13px; color: var(--text); background: rgba(8, 9, 18, 0.9);
+    border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
+  }
+  button { font: inherit; cursor: pointer; border-radius: 12px; border: 1px solid var(--line); }
+  .primary {
+    color: #12040d; font-weight: 800; border: none;
+    background: linear-gradient(92deg, var(--cool), #a78bfa 55%, var(--hot));
+    padding: 13px 20px; box-shadow: 0 10px 30px -12px rgba(255, 95, 162, 0.75);
+  }
+  .primary:active { transform: translateY(1px); }
+  .primary[disabled] { filter: grayscale(.7) brightness(.75); cursor: progress; }
+  .ghost { background: rgba(140, 150, 255, 0.08); color: var(--text); padding: 9px 13px; font-size: 13px; }
+  .fine { color: var(--dim); font-size: 12px; margin: 12px 0 0; }
+  .fine strong { color: var(--warn); font-weight: 600; }
+  #stage { margin-top: 18px; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  #gameTitle { font-weight: 700; font-size: 14px; color: var(--dim); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tools { display: flex; gap: 8px; }
+  #frameWrap {
+    position: relative; width: 100%; border-radius: 14px; overflow: hidden;
+    border: 1px solid var(--line); background: #05060c;
+    aspect-ratio: 16 / 10; min-height: 320px;
+  }
+  #frame { border: 0; width: 100%; height: 100%; display: block; background: #05060c; }
+  #progress {
+    margin-top: 10px; color: var(--dim); font-size: 13px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  #progress .pulse { color: var(--cool); }
+  #err {
+    margin-top: 10px; padding: 12px 14px; border-radius: 12px; font-size: 13px;
+    border: 1px solid rgba(255, 95, 162, 0.45); background: rgba(255, 95, 162, 0.1); color: #ffd7e6;
+  }
+  #err a { color: #fff; text-decoration: underline; }
+  [hidden] { display: none !important; }
+  footer { max-width: 1080px; margin: 22px auto 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; color: var(--dim); font-size: 12px; }
+  footer img { display: block; height: 26px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (max-width: 560px) {
+    .card { padding: 14px; }
+    #frameWrap { aspect-ratio: 3 / 4; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span>DreamArcade</div>
+  <div class="status">
+    <polli-connect budget="1" expiry="7" models="deepseek/deepseek-v4.1-flash-1017,openai/gpt-5.3-codex,openai/gpt-6-luna" label="Connect Pollinations"></polli-connect>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="composer">
+    <h1>Describe the game you <em>dream of</em>.</h1>
+    <p class="sub">One sentence in, a playable game out. DreamArcade writes a self-contained HTML5 game with
+      Pollinations text models, then runs it right here — no install, no build step.</p>
+
+    <textarea id="idea" maxlength="600" placeholder="a neon breakout where the paddle is a sleepy cat and the bricks are jars of jam…"></textarea>
+    <div class="chips" id="chips"></div>
+
+    <div class="row">
+      <label class="pick">Model
+        <select id="model">
+          <option value="deepseek/deepseek-v4.1-flash-1017" selected>Fast · DeepSeek V4.1 Flash</option>
+          <option value="openai/gpt-6-luna">Balanced · GPT-6 Luna</option>
+          <option value="openai/gpt-5.3-codex">Best code · GPT-5.3 Codex</option>
+        </select>
+      </label>
+      <button class="primary" id="go">Build my game ▸</button>
+    </div>
+    <p class="fine">Games are paid from <strong>your own Pollinations balance</strong> (roughly $0.01–0.06 per game).
+      Connect above first; you choose the budget and can revoke access any time.</p>
+    <div id="err" hidden></div>
+  </section>
+
+  <section id="stage" hidden>
+    <div class="bar">
+      <div id="gameTitle">Untitled dream</div>
+      <div class="tools">
+        <button class="ghost" id="again" title="Generate another game from the same idea">Remix ↻</button>
+        <button class="ghost" id="full" title="Play fullscreen">Fullscreen ⤢</button>
+        <button class="ghost" id="dl" title="Download the game as one HTML file">Download ⤓</button>
+      </div>
+    </div>
+    <div id="frameWrap"><iframe id="frame" sandbox="allow-scripts allow-pointer-lock" title="Generated game"></iframe></div>
+    <div id="progress"></div>
+  </section>
+
+  <footer>
+    <a href="https://pollinations.ai/?ref=badge">
+      <img src="https://raw.githubusercontent.com/pollinations/pollinations/main/packages/ui/src/brand/badge-made-with.svg" alt="Made with pollinations.ai" />
+    </a>
+    <span>Games are generated code, sandboxed and played offline in your browser.</span>
+  </footer>
+</main>
+
+<script defer src="https://cdn.jsdelivr.net/npm/@pollinations/ui@0.1.0-alpha.20/dist/connect.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  const API = "https://gen.pollinations.ai/v1/chat/completions";
+  const $ = (id) => document.getElementById(id);
+  const ideaEl = $("idea");
+  const goBtn = $("go");
+  const modelEl = $("model");
+  const errEl = $("err");
+  const stageEl = $("stage");
+  const frameEl = $("frame");
+  const titleEl = $("gameTitle");
+  const progressEl = $("progress");
+
+  const EXAMPLES = [
+    "a neon breakout where the paddle is a sleepy cat",
+    "a moon lander, but gravity keeps flipping",
+    "a one-button game about a paper plane in a storm",
+    "snake, except the food talks back",
+    "a tiny tower defense on a teacup",
+    "a rhythm game made of falling rain",
+  ];
+
+  let apiKey = null;
+  let busy = false;
+  let lastHtml = "";
+
+  // ---------- connect button ----------
+  const connectEl = document.querySelector("polli-connect");
+  function syncKey() {
+    apiKey = (connectEl && connectEl.apiKey) || null;
+    goBtn.disabled = busy || !apiKey;
+    goBtn.textContent = apiKey ? (busy ? "Dreaming…" : "Build my game ▸") : "Connect first";
+  }
+  if (connectEl) {
+    connectEl.addEventListener("change", () => { hideError(); syncKey(); });
+    // The element may have restored a session before our listener attached.
+    setTimeout(syncKey, 300);
+    setTimeout(syncKey, 1500);
+  } else {
+    showError("The Pollinations connect script did not load. Check your connection and reload.");
+  }
+  syncKey();
+
+  // ---------- examples ----------
+  const chips = $("chips");
+  EXAMPLES.forEach((text) => {
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.type = "button";
+    b.textContent = text;
+    b.addEventListener("click", () => { ideaEl.value = text; ideaEl.focus(); });
+    chips.appendChild(b);
+  });
+
+  // ---------- errors ----------
+  function showError(html) {
+    errEl.innerHTML = html;
+    errEl.hidden = false;
+  }
+  function hideError() { errEl.hidden = true; errEl.innerHTML = ""; }
+
+  function explain(status, bodyText) {
+    const body = (bodyText || "").slice(0, 400);
+    if (status === 401 || status === 403) return "That connection is no longer valid — disconnect and connect again, or check the key's permissions.";
+    if (status === 402) return 'Your Pollinations balance is empty. <a href="https://enter.pollinations.ai/pollen" target="_blank" rel="noreferrer">Top up pollen</a> or earn some with <a href="https://enter.pollinations.ai/quests" target="_blank" rel="noreferrer">quests</a>, then try again.';
+    if (status === 429) return "Too many requests at once. Give it a few seconds and try again.";
+    return "The model request failed (" + status + "). " + escapeHtml(body);
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  // ---------- prompt ----------
+  const SYSTEM = [
+    "You are DreamArcade, an expert HTML5 game developer. The user describes a game idea in one or two sentences.",
+    "You respond with ONE complete, self-contained HTML document that implements a fun, finished-feeling game.",
+    "Hard requirements:",
+    "1. Output only the HTML document. No markdown fences, no commentary before or after.",
+    "2. Single file. All CSS and JS inline. No external resources of any kind: no CDN scripts, no fonts, no network fetches, no remote images. Draw graphics procedurally on canvas or with DOM/CSS, and use emoji or shapes for icons.",
+    "3. The page must listen on window resize and fill the viewport with no scrollbars. Use a canvas that sizes itself to the container.",
+    "4. Support BOTH keyboard and touch. On-screen touch controls must be visible on narrow screens and must not overlap the play area. Handle pointerdown/pointermove/pointerup as well as keydown/keyup.",
+    "5. Include: a short title, a start overlay with one-line instructions, live score (or lives/timer), a clear win or lose state, and a restart control that works with touch and keyboard.",
+    "6. Use requestAnimationFrame with a delta-time based loop (cap dt at ~50ms). Keep the frame rate smooth on phones.",
+    "7. Sound: optional, and only with WebAudio oscillators created after a user gesture. Never required to play.",
+    "8. Be robust: no console errors, no undefined references, no reliance on localStorage or cookies (they are unavailable in the sandbox).",
+    "9. Keep it under about 500 lines and make the core mechanic feel good within 10 seconds of playing: tight controls, immediate feedback, small juicy effects.",
+    "10. Theme the visuals after the idea. Name the game after the idea.",
+    "The document must start with <!DOCTYPE html> and end with </html>.",
+  ].join(" ");
+
+  // ---------- html extraction ----------
+  function extractHtml(raw) {
+    let s = String(raw || "").trim();
+    if (!s) return "";
+    const fence = s.match(/```(?:html)?\s*([\s\S]*?)```/i);
+    if (fence && /<html[\s>]/i.test(fence[1])) s = fence[1].trim();
+    const lower = s.toLowerCase();
+    const start = lower.indexOf("<!doctype");
+    const startHtml = lower.indexOf("<html");
+    const from = start >= 0 ? start : startHtml;
+    if (from > 0) s = s.slice(from);
+    const end = s.toLowerCase().lastIndexOf("</html>");
+    if (end >= 0) s = s.slice(0, end + 7);
+    if (!/<body[\s>]/i.test(s)) return "";
+    return s;
+  }
+
+  const CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'";
+  const BASE_CSS = "html,body{margin:0;padding:0;height:100%;width:100%;overflow:hidden;background:#05060c;color:#e9ebff;-webkit-user-select:none;user-select:none;touch-action:manipulation;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}canvas{display:block;max-width:100%;max-height:100%}";
+
+  function harden(html) {
+    let out = html;
+    if (!/^\s*<!doctype/i.test(out)) out = "<!DOCTYPE html>\n" + out;
+    const headOpen = out.match(/<head[^>]*>/i);
+    const inject = '<meta http-equiv="Content-Security-Policy" content="' + CSP + '">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">' +
+      '<style id="dreamarcade-sandbox">' + BASE_CSS + "</style>";
+    if (headOpen) {
+      out = out.replace(headOpen[0], headOpen[0] + inject);
+    } else {
+      const htmlOpen = out.match(/<html[^>]*>/i);
+      if (htmlOpen) out = out.replace(htmlOpen[0], htmlOpen[0] + "<head>" + inject + "</head>");
+      else out = inject + out;
+    }
+    return out;
+  }
+
+  function guessTitle(desc, html) {
+    const m = html.match(/<title[^>]*>([^<]{1,80})<\/title>/i);
+    if (m && m[1].trim()) return m[1].trim();
+    const clean = desc.trim().replace(/\s+/g, " ");
+    return clean.length > 64 ? clean.slice(0, 64) + "…" : clean;
+  }
+
+  // ---------- generation ----------
+  // Reasoning models spend the output budget on thinking; ask for the least of it so the
+  // whole document fits, and remember models that reject the parameter.
+  const EFFORT = {
+    "deepseek/deepseek-v4.1-flash-1017": "none",
+    "openai/gpt-6-luna": "minimal",
+    "openai/gpt-5.3-codex": "minimal",
+  };
+  let skipEffort = false;
+  function payload(desc) {
+    const model = modelEl.value;
+    const body = {
+      model,
+      stream: true,
+      temperature: 0.85,
+      max_tokens: 8000,
+      messages: [
+        { role: "system", content: SYSTEM },
+        { role: "user", content: "Game idea: " + desc + "\n\nBuild this game now. Output only the HTML document." },
+      ],
+    };
+    if (!skipEffort && EFFORT[model]) body.reasoning_effort = EFFORT[model];
+    return body;
+  }
+  function postGame(desc) {
+    return fetch(API, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer " + apiKey },
+      body: JSON.stringify(payload(desc)),
+    });
+  }
+
+  async function generate(desc) {
+    if (busy) return;
+    if (!apiKey) { showError("Connect your Pollinations account first — the button is in the top right."); return; }
+    if (desc.trim().length < 4) { ideaEl.focus(); return; }
+
+    busy = true;
+    lastHtml = "";
+    hideError();
+    syncKey();
+    progressEl.innerHTML = '<span class="pulse">◆</span> dreaming up the game…';
+    stageEl.hidden = false;
+    stageEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    frameEl.removeAttribute("srcdoc");
+    frameEl.srcdoc = "<body style='background:#05060c'></body>";
+
+    let text = "";
+    const t0 = performance.now();
+    try {
+      let res = await postGame(desc.trim());
+      if (res.status === 400 && !skipEffort) {
+        const peek = await res.clone().text().catch(() => "");
+        if (/reasoning|output token limit|unsupported/i.test(peek)) {
+          skipEffort = true;
+          res = await postGame(desc.trim());
+        }
+      }
+
+      if (!res.ok) {
+        const bodyText = await res.text().catch(() => "");
+        throw new Error(explain(res.status, bodyText));
+      }
+
+      if (!res.body) {
+        const json = await res.json();
+        text = json?.choices?.[0]?.message?.content || "";
+      } else {
+        const reader = res.body.getReader();
+        const dec = new TextDecoder();
+        let buf = "";
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          const lines = buf.split("\n");
+          buf = lines.pop() || "";
+          for (const line of lines) {
+            const t = line.trim();
+            if (!t.startsWith("data:")) continue;
+            const payload = t.slice(5).trim();
+            if (!payload || payload === "[DONE]") continue;
+            try {
+              const ev = JSON.parse(payload);
+              const piece = ev?.choices?.[0]?.delta?.content;
+              if (typeof piece === "string" && piece) {
+                text += piece;
+                if (text.length % 400 < piece.length) {
+                  progressEl.innerHTML = '<span class="pulse">◆</span> writing the game… ' + text.length + " chars";
+                }
+              }
+            } catch (_) { /* ignore keep-alive or split frames */ }
+          }
+        }
+      }
+
+      const html = extractHtml(text);
+      if (!html) {
+        progressEl.textContent = "";
+        showError("The model did not return a usable game this time. Try Remix, or pick the “Best code” model.");
+        return;
+      }
+
+      lastHtml = harden(html);
+      titleEl.textContent = guessTitle(desc, html);
+      frameEl.srcdoc = lastHtml;
+      const secs = ((performance.now() - t0) / 1000).toFixed(1);
+      progressEl.innerHTML = '<span style="color:#57f0a5">●</span> playable · built in ' + secs + "s · " +
+        Math.round(lastHtml.length / 1024) + " KB · sandboxed";
+    } catch (e) {
+      progressEl.textContent = "";
+      const msg = String((e && e.message) || e);
+      if (msg.indexOf("<a ") >= 0) showError(msg);
+      else showError(escapeHtml(msg));
+    } finally {
+      busy = false;
+      syncKey();
+    }
+  }
+
+  goBtn.addEventListener("click", () => generate(ideaEl.value));
+  ideaEl.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") generate(ideaEl.value);
+  });
+
+  $("again").addEventListener("click", () => generate(ideaEl.value));
+  $("dl").addEventListener("click", () => {
+    if (!lastHtml) return;
+    const blob = new Blob([lastHtml], { type: "text/html;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = (titleEl.textContent || "dreamarcade-game").replace(/[^\w\u4e00-\u9fa5 -]+/g, "").slice(0, 48).trim().replace(/\s+/g, "-") + ".html";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+  $("full").addEventListener("click", () => {
+    const wrap = $("frameWrap");
+    if (wrap.requestFullscreen) wrap.requestFullscreen().catch(() => {});
+    else if (wrap.webkitRequestFullscreen) wrap.webkitRequestFullscreen();
+  });
+
+  // Deep link: ?idea=... prefills the box, handy for sharing a dream.
+  try {
+    const q = new URLSearchParams(location.search).get("idea");
+    if (q) ideaEl.value = q.slice(0, 600);
+  } catch (_) { /* ignore */ }
+})();
+</script>
+</body>
+</html>
