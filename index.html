@@ -98,6 +98,13 @@
     border: 1px solid rgba(255, 95, 162, 0.45); background: rgba(255, 95, 162, 0.1); color: #ffd7e6;
   }
   #err a { color: #fff; text-decoration: underline; }
+  #toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px);
+    background: rgba(12, 14, 26, 0.96); border: 1px solid var(--line);
+    color: var(--text); padding: 10px 16px; border-radius: 999px; font-size: 13px;
+    opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 40;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
   [hidden] { display: none !important; }
   footer { max-width: 1080px; margin: 22px auto 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; color: var(--dim); font-size: 12px; }
   footer img { display: block; height: 26px; }
@@ -144,6 +151,7 @@
     <div class="bar">
       <div id="gameTitle">Untitled dream</div>
       <div class="tools">
+        <button class="ghost" id="share" title="Copy a link that plays this exact game">Share 🔗</button>
         <button class="ghost" id="again" title="Generate another game from the same idea">Remix ↻</button>
         <button class="ghost" id="full" title="Play fullscreen">Fullscreen ⤢</button>
         <button class="ghost" id="dl" title="Download the game as one HTML file">Download ⤓</button>
@@ -153,6 +161,7 @@
     <div id="progress"></div>
   </section>
 
+  <div id="toast" role="status" aria-live="polite"></div>
   <footer>
     <a href="https://pollinations.ai/?ref=badge">
       <img src="docs/badge-made-with.svg" alt="Made with pollinations.ai" />
@@ -424,6 +433,90 @@
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") generate(ideaEl.value);
   });
 
+  // ---------- share (a link that carries the game itself) ----------
+  function toast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+  }
+
+  // raw deflate via the native CompressionStream: the game lives in the URL
+  // fragment, which is never sent to the server.
+  async function deflateToBase64Url(text) {
+    const input = new TextEncoder().encode(text);
+    if (typeof CompressionStream === "undefined") return "raw." + b64url(input);
+    const stream = new Blob([input]).stream().pipeThrough(new CompressionStream("deflate"));
+    const packed = new Uint8Array(await new Response(stream).arrayBuffer());
+    return "z." + b64url(packed);
+  }
+
+  async function inflateFromBase64Url(token) {
+    const [kind, data] = [token.slice(0, 2), token.slice(2)];
+    const packed = unb64url(data);
+    if (kind === "z." && typeof DecompressionStream !== "undefined") {
+      const stream = new Blob([packed]).stream().pipeThrough(new DecompressionStream("deflate"));
+      return new TextDecoder().decode(await new Response(stream).arrayBuffer());
+    }
+    return new TextDecoder().decode(packed);
+  }
+
+  function b64url(bytes) {
+    let s = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      s += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function unb64url(text) {
+    const s = atob(text.replace(/-/g, "+").replace(/_/g, "/"));
+    const out = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+    return out;
+  }
+
+  async function share() {
+    if (!lastHtml) return;
+    const token = await deflateToBase64Url(lastHtml);
+    const url = location.origin + location.pathname + "#g=" + token;
+    if (url.length > 12000) { toast("This game is too big for a link — use Download instead"); return; }
+    const title = titleEl.textContent || "A game from DreamArcade";
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, text: "Play " + title, url });
+        return;
+      }
+    } catch (_) { /* user dismissed the sheet, fall through to copy */ }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast("Link copied — it plays this exact game");
+    } catch (_) {
+      window.prompt("Copy this link:", url);
+    }
+  }
+
+  // A shared link replays its game without calling a model.
+  async function playFromHash() {
+    const m = location.hash.match(/[#&]g=([A-Za-z0-9._-]+)/);
+    if (!m) return;
+    try {
+      const html = await inflateFromBase64Url(m[1]);
+      if (!/<body[\s>]/i.test(html)) return;
+      lastHtml = harden(html);
+      titleEl.textContent = guessTitle("Shared game", html);
+      stageEl.hidden = false;
+      frameEl.srcdoc = lastHtml;
+      progressEl.innerHTML = '<span style="color:#57f0a5">●</span> shared game · replayed locally, no model call';
+    } catch (_) {
+      progressEl.textContent = "This share link could not be read.";
+    }
+  }
+
+  $("share").addEventListener("click", share);
+
   $("again").addEventListener("click", () => generate(ideaEl.value));
   $("dl").addEventListener("click", () => {
     if (!lastHtml) return;
@@ -445,6 +538,8 @@
     const q = new URLSearchParams(location.search).get("idea");
     if (q) ideaEl.value = q.slice(0, 600);
   } catch (_) { /* ignore */ }
+
+  playFromHash();
 })();
 </script>
 </body>
