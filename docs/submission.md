@@ -4,7 +4,7 @@ DreamArcade
 
 ### App Description
 
-Describe a game in one sentence and DreamArcade writes a complete, self-contained HTML5 game you can play immediately and download. Pollinations text models write the game; visitors sign in with polli-connect and spend from their own Pollen balance.
+Describe a game in one sentence and get a playable HTML5 game. Share packs the finished game into the URL, so a link replays it with no model call. Players spend their own Pollen.
 
 ### App URL
 
@@ -29,6 +29,10 @@ web
 ### App Language
 
 en
+
+### Discord Username
+
+zzz139416
 
 ### Quest
 
