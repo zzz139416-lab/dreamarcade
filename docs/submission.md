@@ -33,7 +33,3 @@ en
 ### Discord Username
 
 zzz139416
-
-### Quest
-
-#20021
